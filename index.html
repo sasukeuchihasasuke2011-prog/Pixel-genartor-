@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MC Pixel Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-deep: #1a3a6b;
+    --blue-mid: #2563eb;
+    --blue-light: #60a5fa;
+    --blue-pale: #dbeafe;
+    --blue-bg: #eff6ff;
+    --white: #ffffff;
+    --pixel-on: #2563eb;
+    --pixel-off: #e8f0fe;
+    --pixel-border: #bfdbfe;
+    --shadow: 0 4px 20px rgba(37,99,235,0.12);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--blue-bg);
+    min-height: 100vh;
+    color: var(--blue-deep);
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--white);
+    border-bottom: 3px solid var(--blue-pale);
+    padding: 16px 20px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .header-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--blue-mid);
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+  }
+  .header-title span { color: var(--blue-deep); }
+  .header-sub {
+    font-size: 11px;
+    color: var(--blue-light);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  /* MAIN */
+  .main { padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* CARDS */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border: 1.5px solid var(--blue-pale);
+  }
+  .card-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--blue-mid);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--blue-mid);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* INPUT */
+  .input-field {
+    width: 100%;
+    border: 2px solid var(--blue-pale);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    color: var(--blue-deep);
+    background: var(--blue-bg);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 3px;
+  }
+  .input-field:focus {
+    border-color: var(--blue-mid);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    background: var(--white);
+  }
+  .input-hint {
+    font-size: 11px;
+    color: var(--blue-light);
+    margin-top: 7px;
+    font-weight: 600;
+  }
+
+  /* SIZE CONTROLS */
+  .size-row { display: flex; gap: 10px; align-items: center; }
+  .size-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .size-label {
+    font-size: 11px; font-weight: 800;
+    color: var(--blue-deep);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .size-stepper {
+    display: flex; align-items: center;
+    border: 2px solid var(--blue-pale);
+    border-radius: 10px; overflow: hidden;
+    background: var(--blue-bg);
+  }
+  .size-btn {
+    width: 38px; height: 38px;
+    background: var(--blue-pale);
+    border: none; font-size: 20px; font-weight: 800;
+    color: var(--blue-mid); cursor: pointer;
+    transition: background 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .size-btn:active { background: var(--blue-light); color: white; }
+  .size-val {
+    flex: 1; text-align: center;
+    font-family: 'Press Start 2P', monospace; font-size: 13px;
+    color: var(--blue-deep); background: transparent;
+    border: none; outline: none; min-width: 0;
+  }
+
+  /* COLOR PICKERS */
+  .color-row { display: flex; gap: 10px; }
+  .color-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .color-label { font-size: 11px; font-weight: 800; color: var(--blue-deep); text-transform: uppercase; }
+  .color-swatch-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 2.5px solid transparent; cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .swatch.active { border-color: var(--blue-deep); transform: scale(1.18); }
+  .swatch:active { transform: scale(0.92); }
+
+  /* GENERATE BTN */
+  .gen-btn {
+    width: 100%; padding: 15px;
+    background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue-deep) 100%);
+    color: white; border: none; border-radius: 12px;
+    font-family: 'Press Start 2P', monospace; font-size: 10px;
+    letter-spacing: 1px; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(37,99,235,0.3);
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative; overflow: hidden;
+  }
+  .gen-btn:active { transform: scale(0.97); box-shadow: 0 2px 8px rgba(37,99,235,0.2); }
+  .gen-btn::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* OUTPUT CARD — full width, no horizontal clip */
+  .output-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px 16px 20px;
+    box-shadow: var(--shadow);
+    border: 1.5px solid var(--blue-pale);
+    /* stretch beyond page padding so grid can be truly full-width */
+    margin-left: -16px;
+    margin-right: -16px;
+    border-radius: 0;
+    border-left: none; border-right: none;
+  }
+  .output-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 0 2px;
+  }
+  .output-actions { display: flex; gap: 8px; }
+  .action-btn {
+    padding: 7px 12px; border-radius: 8px;
+    border: 2px solid var(--blue-pale);
+    background: var(--blue-bg); font-size: 11px;
+    font-weight: 800; color: var(--blue-mid);
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .action-btn:active { background: var(--blue-pale); border-color: var(--blue-mid); }
+  .action-btn.danger { color: #ef4444; border-color: #fee2e2; background: #fff5f5; }
+
+  /* PIXEL GRID — full width, scroll both axes */
+  .grid-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+    border: 2px solid var(--blue-pale);
+    background: var(--blue-bg);
+    /* let grid be as tall as it needs */
+    max-height: none;
+  }
+  .pixel-grid {
+    display: grid;
+    padding: 10px;
+    width: max-content;
+    /* no max-width restriction */
+  }
+  .pixel {
+    border-radius: 3px;
+    border: 1px solid var(--pixel-border);
+    background: var(--pixel-off);
+    cursor: pointer;
+    transition: background 0.08s, transform 0.08s;
+  }
+  .pixel.on {
+    background: var(--pixel-color, var(--pixel-on));
+    border-color: rgba(0,0,0,0.12);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.35), inset 0 -1.5px 0 rgba(0,0,0,0.18);
+  }
+  .pixel:active { transform: scale(0.84); }
+
+  /* GRID SIZE INFO */
+  .grid-info {
+    font-size: 10px; font-weight: 700;
+    color: var(--blue-light);
+    margin-bottom: 8px;
+    font-family: 'Press Start 2P', monospace;
+    padding: 0 2px;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1.5px solid var(--blue-pale);
+    padding: 12px 2px 0;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: var(--blue-deep);
+  }
+  .legend-dot {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1.5px solid rgba(0,0,0,0.1);
+  }
+
+  /* ── LOADING OVERLAY ── */
+  .loading-overlay {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 18px;
+  }
+  .loading-overlay.active { display: flex; }
+
+  /* Gear spinner */
+  .gear-wrap {
+    position: relative;
+    width: 72px; height: 72px;
+  }
+  .gear {
+    position: absolute;
+    border-radius: 50%;
+    border: 5px solid var(--blue-pale);
+    border-top-color: var(--blue-mid);
+    border-right-color: var(--blue-mid);
+  }
+  .gear-big {
+    width: 72px; height: 72px;
+    top: 0; left: 0;
+    animation: spin-cw 0.9s linear infinite;
+  }
+  .gear-small {
+    width: 36px; height: 36px;
+    top: 18px; left: 18px;
+    border-top-color: var(--blue-deep);
+    border-right-color: var(--blue-deep);
+    animation: spin-ccw 0.6s linear infinite;
+  }
+  /* Gear teeth using box-shadow pixels */
+  .gear-big::before, .gear-big::after,
+  .gear-small::before {
+    content: '';
+    position: absolute;
+    background: var(--blue-mid);
+    border-radius: 2px;
+  }
+  .gear-big::before {
+    width: 10px; height: 10px;
+    top: -7px; left: 50%; transform: translateX(-50%);
+    box-shadow:
+      0 68px 0 var(--blue-mid),
+      -34px 34px 0 var(--blue-mid),
+      34px 34px 0 var(--blue-mid);
+    border-radius: 2px;
+  }
+  .gear-big::after {
+    width: 10px; height: 10px;
+    top: 50%; left: -7px; transform: translateY(-50%);
+    box-shadow:
+      68px 0 0 var(--blue-mid);
+    border-radius: 2px;
+  }
+
+  @keyframes spin-cw  { to { transform: rotate(360deg); } }
+  @keyframes spin-ccw { to { transform: rotate(-360deg); } }
+
+  /* Pixel-style loading text */
+  .loading-text {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--blue-mid);
+    letter-spacing: 1px;
+    animation: blink 0.8s steps(1) infinite;
+  }
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.2s steps(4) infinite;
+  }
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+  }
+  @keyframes blink { 50% { opacity: 0.4; } }
+
+  /* Row-by-row reveal animation */
+  @keyframes pixelReveal {
+    from { opacity: 0; transform: scaleY(0.4); }
+    to   { opacity: 1; transform: scaleY(1); }
+  }
+  .pixel-row-reveal {
+    animation: pixelReveal 0.25s ease forwards;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--blue-deep); color: white;
+    padding: 10px 20px; border-radius: 50px;
+    font-size: 12px; font-weight: 700;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center; padding: 40px 16px;
+    color: var(--blue-light);
+  }
+  .empty-icon { font-size: 44px; margin-bottom: 12px; }
+  .empty-text {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px; line-height: 1.9;
+  }
+
+  /* CHAR COUNTER */
+  .char-count {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px; color: var(--blue-mid);
+    text-align: right; margin-top: 6px;
+  }
+
+  /* SCALE HINT */
+  .scale-hint {
+    font-size: 10px; font-weight: 700;
+    color: var(--blue-light);
+    text-align: center; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">⛏ MC <span>PIXEL</span> GEN</div>
+  <div class="header-sub">Type · Generate · Build</div>
+</div>
+
+<div class="main">
+
+  <!-- TEXT INPUT -->
+  <div class="card">
+    <div class="card-title">Text Input</div>
+    <input class="input-field" id="textInput" type="text" maxlength="16" placeholder="HELLO" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+    <div class="char-count" id="charCount">0 / 16</div>
+    <div class="input-hint">Letters, numbers & symbols supported</div>
+  </div>
+
+  <!-- SIZE CONTROLS -->
+  <div class="card">
+    <div class="card-title">Pixel Size</div>
+    <div class="size-row">
+      <div class="size-group">
+        <div class="size-label">Width</div>
+        <div class="size-stepper">
+          <button class="size-btn" onclick="changeSize('pw', -2)">−</button>
+          <span class="size-val" id="pwVal">28</span>
+          <button class="size-btn" onclick="changeSize('pw', 2)">+</button>
+        </div>
+      </div>
+      <div class="size-group">
+        <div class="size-label">Height</div>
+        <div class="size-stepper">
+          <button class="size-btn" onclick="changeSize('ph', -2)">−</button>
+          <span class="size-val" id="phVal">28</span>
+          <button class="size-btn" onclick="changeSize('ph', 2)">+</button>
+        </div>
+      </div>
+      <div class="size-group">
+        <div class="size-label">Gap</div>
+        <div class="size-stepper">
+          <button class="size-btn" onclick="changeSize('gap', -1)">−</button>
+          <span class="size-val" id="gapVal">3</span>
+          <button class="size-btn" onclick="changeSize('gap', 1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="scale-hint" id="scaleHint">Grid: — × — px</div>
+  </div>
+
+  <!-- COLORS -->
+  <div class="card">
+    <div class="card-title">Block Colors</div>
+    <div class="color-row">
+      <div class="color-group">
+        <div class="color-label">ON Block</div>
+        <div class="color-swatch-row" id="onSwatches"></div>
+      </div>
+      <div class="color-group">
+        <div class="color-label">OFF Block</div>
+        <div class="color-swatch-row" id="offSwatches"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATE -->
+  <button class="gen-btn" id="genBtn" onclick="generate()">▶ GENERATE PIXELS</button>
+
+  <!-- OUTPUT — full width card -->
+  <div class="output-card" id="outputCard">
+    <div class="output-header">
+      <div class="card-title" style="margin-bottom:0">Output Grid</div>
+      <div class="output-actions">
+        <button class="action-btn" onclick="copyText()">📋 Copy</button>
+        <button class="action-btn danger" onclick="clearGrid()">✕ Clear</button>
+      </div>
+    </div>
+
+    <!-- LOADING OVERLAY -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="gear-wrap">
+        <div class="gear gear-big"></div>
+        <div class="gear gear-small"></div>
+      </div>
+      <div class="loading-text">BUILDING<span class="loading-dots"></span></div>
+    </div>
+
+    <!-- GRID INFO -->
+    <div class="grid-info" id="gridInfo" style="display:none"></div>
+
+    <!-- OUTPUT AREA -->
+    <div id="outputArea">
+      <div class="empty-state">
+        <div class="empty-icon">🧱</div>
+        <div class="empty-text">Type something<br>& hit generate!</div>
+      </div>
+    </div>
+
+    <div class="legend" id="legend" style="display:none">
+      <div class="legend-item">
+        <div class="legend-dot" id="legendOn" style="background:#2563eb"></div>
+        <span>Block = <span id="legendOnName">Blue</span></span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" id="legendOff" style="background:#e8f0fe"></div>
+        <span>Air = <span id="legendOffName">White</span></span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PIXEL FONT (5×7) ─────────────────────────────────────────────
+const FONT = {
+  'A':['01110','10001','10001','11111','10001','10001','10001'],
+  'B':['11110','10001','10001','11110','10001','10001','11110'],
+  'C':['01110','10001','10000','10000','10000','10001','01110'],
+  'D':['11100','10010','10001','10001','10001','10010','11100'],
+  'E':['11111','10000','10000','11110','10000','10000','11111'],
+  'F':['11111','10000','10000','11110','10000','10000','10000'],
+  'G':['01110','10001','10000','10111','10001','10001','01111'],
+  'H':['10001','10001','10001','11111','10001','10001','10001'],
+  'I':['01110','00100','00100','00100','00100','00100','01110'],
+  'J':['00111','00010','00010','00010','10010','10010','01100'],
+  'K':['10001','10010','10100','11000','10100','10010','10001'],
+  'L':['10000','10000','10000','10000','10000','10000','11111'],
+  'M':['10001','11011','10101','10101','10001','10001','10001'],
+  'N':['10001','11001','10101','10011','10001','10001','10001'],
+  'O':['01110','10001','10001','10001','10001','10001','01110'],
+  'P':['11110','10001','10001','11110','10000','10000','10000'],
+  'Q':['01110','10001','10001','10001','10101','10010','01101'],
+  'R':['11110','10001','10001','11110','10100','10010','10001'],
+  'S':['01111','10000','10000','01110','00001','00001','11110'],
+  'T':['11111','00100','00100','00100','00100','00100','00100'],
+  'U':['10001','10001','10001','10001','10001','10001','01110'],
+  'V':['10001','10001','10001','10001','01010','01010','00100'],
+  'W':['10001','10001','10001','10101','10101','11011','10001'],
+  'X':['10001','10001','01010','00100','01010','10001','10001'],
+  'Y':['10001','10001','01010','00100','00100','00100','00100'],
+  'Z':['11111','00001','00010','00100','01000','10000','11111'],
+  '0':['01110','10001','10011','10101','11001','10001','01110'],
+  '1':['00100','01100','00100','00100','00100','00100','01110'],
+  '2':['01110','10001','00001','00110','01000','10000','11111'],
+  '3':['11110','00001','00001','01110','00001','00001','11110'],
+  '4':['00010','00110','01010','10010','11111','00010','00010'],
+  '5':['11111','10000','10000','11110','00001','00001','11110'],
+  '6':['01110','10000','10000','11110','10001','10001','01110'],
+  '7':['11111','00001','00010','00100','01000','01000','01000'],
+  '8':['01110','10001','10001','01110','10001','10001','01110'],
+  '9':['01110','10001','10001','01111','00001','00001','01110'],
+  '!':['00100','00100','00100','00100','00100','00000','00100'],
+  '?':['01110','10001','00001','00010','00100','00000','00100'],
+  '.':['00000','00000','00000','00000','00000','00000','00100'],
+  ',':['00000','00000','00000','00000','00000','00100','01000'],
+  ':':['00000','00100','00000','00000','00000','00100','00000'],
+  '-':['00000','00000','00000','11111','00000','00000','00000'],
+  '+':['00000','00100','00100','11111','00100','00100','00000'],
+  '#':['01010','01010','11111','01010','11111','01010','01010'],
+  '@':['01110','10001','10101','10111','10100','10001','01110'],
+  ' ':['00000','00000','00000','00000','00000','00000','00000'],
+};
+
+// ── STATE ────────────────────────────────────────────────────────
+const sizes = { pw: 28, ph: 28, gap: 3 };
+let onColor = '#2563eb', offColor = '#e8f0fe';
+let onColorName = 'Blue', offColorName = 'White';
+let currentGrid = null;
+
+const ON_COLORS = [
+  { hex: '#2563eb', name: 'Blue' },
+  { hex: '#16a34a', name: 'Green' },
+  { hex: '#dc2626', name: 'Red' },
+  { hex: '#d97706', name: 'Orange' },
+  { hex: '#7c3aed', name: 'Purple' },
+  { hex: '#0f172a', name: 'Black' },
+  { hex: '#0891b2', name: 'Cyan' },
+  { hex: '#be185d', name: 'Pink' },
+];
+const OFF_COLORS = [
+  { hex: '#e8f0fe', name: 'White' },
+  { hex: '#d1fae5', name: 'Grass' },
+  { hex: '#fef3c7', name: 'Sand' },
+  { hex: '#fce7f3', name: 'Rose' },
+  { hex: '#f0fdf4', name: 'Lime' },
+  { hex: '#1e293b', name: 'Night' },
+  { hex: '#374151', name: 'Stone' },
+  { hex: '#78350f', name: 'Dirt' },
+];
+
+// ── SWATCHES ─────────────────────────────────────────────────────
+function buildSwatches() {
+  const onEl = document.getElementById('onSwatches');
+  const offEl = document.getElementById('offSwatches');
+  ON_COLORS.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'swatch' + (i === 0 ? ' active' : '');
+    el.style.background = c.hex;
+    el.title = c.name;
+    el.onclick = () => {
+      onColor = c.hex; onColorName = c.name;
+      onEl.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+    };
+    onEl.appendChild(el);
+  });
+  OFF_COLORS.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'swatch' + (i === 0 ? ' active' : '');
+    el.style.background = c.hex;
+    el.title = c.name;
+    el.onclick = () => {
+      offColor = c.hex; offColorName = c.name;
+      offEl.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+    };
+    offEl.appendChild(el);
+  });
+}
+
+// ── SIZE STEPPER ─────────────────────────────────────────────────
+const sizeLimits = { pw: [8, 56], ph: [8, 56], gap: [0, 8] };
+function changeSize(key, delta) {
+  const [min, max] = sizeLimits[key];
+  sizes[key] = Math.min(max, Math.max(min, sizes[key] + delta));
+  document.getElementById(key + 'Val').textContent = sizes[key];
+  updateScaleHint();
+  if (currentGrid) renderGrid(currentGrid, false);
+}
+function updateScaleHint() {
+  const hint = document.getElementById('scaleHint');
+  if (!currentGrid) { hint.textContent = 'Grid: — × — px'; return; }
+  const cols = currentGrid[0].length, rows = currentGrid.length;
+  const w = cols * sizes.pw + (cols - 1) * sizes.gap;
+  const h = rows * sizes.ph + (rows - 1) * sizes.gap;
+  hint.textContent = `Grid: ${w} × ${h} px  (${cols}×${rows} cells)`;
+}
+
+// ── TEXT → GRID ──────────────────────────────────────────────────
+function textToGrid(text) {
+  const rows = 7, charCols = 5, charGap = 1;
+  const chars = text.toUpperCase().split('').map(c => FONT[c] || FONT['?']);
+  const totalCols = chars.reduce((acc, _, i) => acc + charCols + (i < chars.length - 1 ? charGap : 0), 0);
+  const grid = Array.from({ length: rows }, () => new Array(totalCols).fill(0));
+  let col = 0;
+  chars.forEach((charMap, ci) => {
+    charMap.forEach((row, r) => {
+      for (let c = 0; c < charCols; c++) {
+        grid[r][col + c] = row[c] === '1' ? 1 : 0;
+      }
+    });
+    col += charCols + (ci < chars.length - 1 ? charGap : 0);
+  });
+  return grid;
+}
+
+// ── RENDER GRID ──────────────────────────────────────────────────
+function renderGrid(grid, animate) {
+  currentGrid = grid;
+  const rows = grid.length;
+  const cols = grid[0].length;
+
+  const outputArea = document.getElementById('outputArea');
+  outputArea.innerHTML = '';
+
+  const container = document.createElement('div');
+  container.className = 'grid-scroll';
+
+  const gridEl = document.createElement('div');
+  gridEl.className = 'pixel-grid';
+  gridEl.style.gridTemplateColumns = `repeat(${cols}, ${sizes.pw}px)`;
+  gridEl.style.gap = `${sizes.gap}px`;
+
+  grid.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      const px = document.createElement('div');
+      px.className = 'pixel' + (cell ? ' on' : '');
+      px.style.width = sizes.pw + 'px';
+      px.style.height = sizes.ph + 'px';
+      px.style.background = cell ? onColor : offColor;
+      if (cell) px.style.setProperty('--pixel-color', onColor);
+      if (animate) {
+        px.style.opacity = '0';
+        px.style.animation = `pixelReveal 0.18s ease forwards`;
+        px.style.animationDelay = `${r * 30}ms`;
+      }
+      px.dataset.r = r; px.dataset.c = c;
+      px.onclick = () => togglePixel(px, r, c);
+      gridEl.appendChild(px);
+    });
+  });
+
+  container.appendChild(gridEl);
+  outputArea.appendChild(container);
+
+  // grid info
+  const info = document.getElementById('gridInfo');
+  info.style.display = 'block';
+  info.textContent = `${cols} × ${rows} cells`;
+
+  // legend
+  const legend = document.getElementById('legend');
+  legend.style.display = 'flex';
+  document.getElementById('legendOn').style.background = onColor;
+  document.getElementById('legendOnName').textContent = onColorName;
+  document.getElementById('legendOff').style.background = offColor;
+  document.getElementById('legendOffName').textContent = offColorName;
+
+  updateScaleHint();
+}
+
+function togglePixel(el, r, c) {
+  currentGrid[r][c] = currentGrid[r][c] ? 0 : 1;
+  el.classList.toggle('on');
+  el.style.background = currentGrid[r][c] ? onColor : offColor;
+}
+
+// ── GENERATE ─────────────────────────────────────────────────────
+function generate() {
+  const text = document.getElementById('textInput').value.trim();
+  if (!text) { showToast('⚠ Type something first!'); return; }
+
+  // Show loading
+  const loading = document.getElementById('loadingOverlay');
+  const outputArea = document.getElementById('outputArea');
+  const gridInfo = document.getElementById('gridInfo');
+  const legend = document.getElementById('legend');
+  const genBtn = document.getElementById('genBtn');
+
+  outputArea.innerHTML = '';
+  gridInfo.style.display = 'none';
+  legend.style.display = 'none';
+  loading.classList.add('active');
+  genBtn.disabled = true;
+  genBtn.style.opacity = '0.6';
+
+  // Small delay so loading animation is visible
+  setTimeout(() => {
+    const grid = textToGrid(text);
+
+    loading.classList.remove('active');
+    genBtn.disabled = false;
+    genBtn.style.opacity = '1';
+
+    renderGrid(grid, true);
+    showToast('✓ Pixels generated!');
+
+    // Scroll output into view
+    document.getElementById('outputCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 700);
+}
+
+// ── COPY TEXT ────────────────────────────────────────────────────
+function copyText() {
+  if (!currentGrid) { showToast('Nothing to copy!'); return; }
+  const lines = currentGrid.map(row => row.map(c => c ? '█' : '·').join(''));
+  navigator.clipboard.writeText(lines.join('\n'))
+    .then(() => showToast('✓ Copied to clipboard!'))
+    .catch(() => showToast('Copy failed'));
+}
+
+// ── CLEAR ────────────────────────────────────────────────────────
+function clearGrid() {
+  currentGrid = null;
+  document.getElementById('outputArea').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">🧱</div>
+      <div class="empty-text">Type something<br>& hit generate!</div>
+    </div>`;
+  document.getElementById('legend').style.display = 'none';
+  document.getElementById('gridInfo').style.display = 'none';
+  document.getElementById('textInput').value = '';
+  document.getElementById('charCount').textContent = '0 / 16';
+  document.getElementById('scaleHint').textContent = 'Grid: — × — px';
+}
+
+// ── TOAST ────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── CHAR COUNTER ─────────────────────────────────────────────────
+document.getElementById('textInput').addEventListener('input', function () {
+  document.getElementById('charCount').textContent = this.value.length + ' / 16';
+});
+
+// ── ENTER TO GENERATE ────────────────────────────────────────────
+document.getElementById('textInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') generate();
+});
+
+// ── INIT ─────────────────────────────────────────────────────────
+buildSwatches();
+</script>
+</body>
+</html>
